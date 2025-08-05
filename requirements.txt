@@ -1,0 +1,7 @@
+autogenai
+flask
+flask_socketio
+pandas
+sqlalchemy
+psycopg2-binary
+python-dotenv

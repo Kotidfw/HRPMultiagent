@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Assessment - Healthcare Multi-Agent System</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Socket.IO -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.1/socket.io.js"></script>
+    
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .main-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            margin: 20px 0;
+        }
+        
+        .header-section {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            color: white;
+            border-radius: 20px 20px 0 0;
+            padding: 30px;
+        }
+        
+        .form-section {
+            padding: 40px;
+        }
+        
+        .form-control, .form-select {
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+            padding: 15px 20px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db 0%, #2c3e50 100%);
+            border: none;
+            border-radius: 15px;
+            padding: 15px 30px;
+            font-size: 18px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(52, 152, 219, 0.3);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #95a5a6 0%, #7f8c8d 100%);
+            border: none;
+            border-radius: 15px;
+            padding: 12px 25px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(149, 165, 166, 0.3);
+        }
+        
+        .status-panel {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            border-left: 5px solid #3498db;
+        }
+        
+        .agent-message {
+            margin: 10px 0;
+            padding: 20px;
+            border-radius: 12px;
+            animation: slideIn 0.5s ease;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        
+        .agent-message.info {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border-left: 5px solid #2196f3;
+        }
+        
+        .agent-message.success {
+            background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%);
+            border-left: 5px solid #4caf50;
+        }
+        
+        .agent-message.warning {
+            background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%);
+            border-left: 5px solid #ff9800;
+        }
+        
+        .agent-message.error {
+            background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+            border-left: 5px solid #f44336;
+        }
+        
+        .agent-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .agent-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            font-size: 18px;
+            color: white;
+        }
+        
+        .agent-icon.coordinator { background: #9c27b0; }
+        .agent-icon.symptom { background: #2196f3; }
+        .agent-icon.history { background: #ff9800; }
+        .agent-icon.triage { background: #f44336; }
+        .agent-icon.ehr { background: #4caf50; }
+        .agent-icon.summary { background: #607d8b; }
+        .agent-icon.diagnosis { background: #795548; }
+        .agent-icon.education { background: #3f51b5; }
+        .agent-icon.patient { background: #e91e63; }
+        .agent-icon.default { background: #6c757d; }
+        
+        .agent-content {
+            line-height: 1.6;
+            color: #444;
+        }
+        
+        .agent-timestamp {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 0.85rem;
+            color: #6c757d;
+            background: rgba(255,255,255,0.8);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+        
+        .json-container {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .json-key {
+            color: #0066cc;
+            font-weight: bold;
+        }
+        
+        .json-string {
+            color: #d73a49;
+        }
+        
+        .json-number {
+            color: #005cc5;
+        }
+        
+        .json-boolean {
+            color: #e36209;
+        }
+        
+        .json-null {
+            color: #6f42c1;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .loading-spinner {
+            display: none;
+        }
+        
+        .results-section {
+            display: none;
+            margin-top: 30px;
+            padding: 30px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 15px;
+        }
+        
+        .agent-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin: 20px 0;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            border-left: 5px solid #3498db;
+            transition: all 0.3s ease;
+        }
+        
+        .agent-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+        }
+        
+        .urgency-high {
+            border-left-color: #e74c3c !important;
+            background: linear-gradient(135deg, #ffffff 0%, #ffebee 100%);
+        }
+        
+        .urgency-medium {
+            border-left-color: #f39c12 !important;
+            background: linear-gradient(135deg, #ffffff 0%, #fff8e1 100%);
+        }
+        
+        .urgency-low {
+            border-left-color: #27ae60 !important;
+            background: linear-gradient(135deg, #ffffff 0%, #e8f5e8 100%);
+        }
+        
+        .card-header-custom {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .card-header-custom h5 {
+            margin: 0;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        
+        .card-header-custom .badge {
+            margin-left: auto;
+            padding: 8px 15px;
+            font-size: 0.85rem;
+            border-radius: 20px;
+        }
+        
+        .readable-content {
+            line-height: 1.7;
+            color: #444;
+        }
+        
+        .readable-content h6 {
+            color: #2c3e50;
+            font-weight: 600;
+            margin-top: 20px;
+            margin-bottom: 10px;
+        }
+        
+        .readable-content ul {
+            padding-left: 20px;
+        }
+        
+        .readable-content li {
+            margin-bottom: 8px;
+        }
+        
+        .severity-indicator {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-left: 10px;
+        }
+        
+        .severity-high {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ef5350;
+        }
+        
+        .severity-medium {
+            background: #fff8e1;
+            color: #f57c00;
+            border: 1px solid #ffb300;
+        }
+        
+        .severity-low {
+            background: #e8f5e8;
+            color: #2e7d32;
+            border: 1px solid #66bb6a;
+        }
+        
+        .toggle-raw {
+            background: none;
+            border: 1px solid #dee2e6;
+            color: #6c757d;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .toggle-raw:hover {
+            background: #f8f9fa;
+            border-color: #adb5bd;
+        }
+        
+        .raw-data {
+            display: none;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #dee2e6;
+        }
+        
+        .assessment-summary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        
+        .assessment-summary h4 {
+            margin-bottom: 15px;
+        }
+        
+        .summary-stats {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            display: block;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="main-container">
+            <!-- Header Section -->
+            <div class="header-section">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h1 class="mb-0">
+                            <i class="fas fa-user-md me-3"></i>
+                            Patient Assessment
+                        </h1>
+                        <p class="mb-0 mt-2">Comprehensive multi-agent healthcare evaluation</p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <a href="/" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>
+                            Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Assessment Form Section -->
+            <div class="form-section">
+                <form id="assessmentForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-4">
+                                <label for="patientId" class="form-label">
+                                    <i class="fas fa-id-card me-2"></i>
+                                    Patient ID (Optional)
+                                </label>
+                                <input type="text" class="form-control" id="patientId" 
+                                       placeholder="Enter patient identifier">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-4">
+                                <label for="assessmentType" class="form-label">
+                                    <i class="fas fa-clipboard-check me-2"></i>
+                                    Assessment Type
+                                </label>
+                                <select class="form-select" id="assessmentType">
+                                    <option value="comprehensive">Comprehensive Assessment</option>
+                                    <option value="follow-up">Follow-up Assessment</option>
+                                    <option value="emergency">Emergency Assessment</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="patientComplaint" class="form-label">
+                            <i class="fas fa-comment-medical me-2"></i>
+                            Chief Complaint / Symptoms
+                        </label>
+                        <textarea class="form-control" id="patientComplaint" rows="4" 
+                                  placeholder="Describe the patient's main complaint, symptoms, and any relevant details..."
+                                  required></textarea>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-4">
+                                <label for="symptomDuration" class="form-label">
+                                    <i class="fas fa-clock me-2"></i>
+                                    Symptom Duration
+                                </label>
+                                <select class="form-select" id="symptomDuration">
+                                    <option value="">Select duration</option>
+                                    <option value="acute">Less than 24 hours</option>
+                                    <option value="short">1-7 days</option>
+                                    <option value="medium">1-4 weeks</option>
+                                    <option value="chronic">More than 4 weeks</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-4">
+                                <label for="painLevel" class="form-label">
+                                    <i class="fas fa-thermometer-half me-2"></i>
+                                    Pain Level (0-10)
+                                </label>
+                                <select class="form-select" id="painLevel">
+                                    <option value="">Select pain level</option>
+                                    <option value="0">0 - No pain</option>
+                                    <option value="1">1 - Minimal</option>
+                                    <option value="2">2 - Mild</option>
+                                    <option value="3">3 - Uncomfortable</option>
+                                    <option value="4">4 - Moderate</option>
+                                    <option value="5">5 - Distressing</option>
+                                    <option value="6">6 - Severe</option>
+                                    <option value="7">7 - Very severe</option>
+                                    <option value="8">8 - Intense</option>
+                                    <option value="9">9 - Excruciating</option>
+                                    <option value="10">10 - Unbearable</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center">
+                        <button type="submit" class="btn btn-primary btn-lg" id="startAssessmentBtn">
+                            <i class="fas fa-play me-2"></i>
+                            Start Assessment
+                        </button>
+                        
+                        <div class="loading-spinner mt-3" id="loadingSpinner">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Processing...</span>
+                            </div>
+                            <p class="mt-2">Multi-agent assessment in progress...</p>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Status Panel -->
+            <div class="status-panel" id="statusPanel" style="display: none;">
+                <h4><i class="fas fa-info-circle me-2"></i>Real-time Agent Communication</h4>
+                <div id="agentMessages"></div>
+            </div>
+            
+            <!-- Results Section -->
+            <div class="results-section" id="resultsSection">
+                <div class="assessment-summary" id="assessmentSummary">
+                    <h4><i class="fas fa-clipboard-list me-2"></i>Assessment Completed Successfully</h4>
+                    <div class="summary-stats" id="summaryStats">
+                        <!-- Summary stats will be populated here -->
+                    </div>
+                </div>
+                <div id="assessmentResults"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Initialize Socket.IO connection
+        const socket = io();
+        let currentSessionId = null;
+        
+        // DOM elements
+        const assessmentForm = document.getElementById('assessmentForm');
+        const startBtn = document.getElementById('startAssessmentBtn');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const statusPanel = document.getElementById('statusPanel');
+        const agentMessages = document.getElementById('agentMessages');
+        const resultsSection = document.getElementById('resultsSection');
+        const assessmentResults = document.getElementById('assessmentResults');
+        const assessmentSummary = document.getElementById('assessmentSummary');
+        const summaryStats = document.getElementById('summaryStats');
+        
+        // Agent icon mapping
+        const agentIcons = {
+            'Coordinator Agent': { icon: 'fas fa-sitemap', class: 'coordinator' },
+            'Symptom Intake Agent': { icon: 'fas fa-stethoscope', class: 'symptom' },
+            'History Collector Agent': { icon: 'fas fa-history', class: 'history' },
+            'Triage Agent': { icon: 'fas fa-exclamation-triangle', class: 'triage' },
+            'EHR Integration Agent': { icon: 'fas fa-database', class: 'ehr' },
+            'Summarization Agent': { icon: 'fas fa-file-alt', class: 'summary' },
+            'Diagnosis Support Agent': { icon: 'fas fa-search', class: 'diagnosis' },
+            'Education Agent': { icon: 'fas fa-graduation-cap', class: 'education' },
+            'Patient Proxy Agent': { icon: 'fas fa-user', class: 'patient' }
+        };
+        
+        // Socket event listeners
+        socket.on('connect', function() {
+            console.log('Connected to server');
+            addSystemMessage('Connected to Healthcare Multi-Agent System', 'success');
+        });
+        
+        socket.on('disconnect', function() {
+            console.log('Disconnected from server');
+            addSystemMessage('Disconnected from server', 'error');
+        });
+        
+        socket.on('agent_message', function(data) {
+            addAgentMessage(data);
+        });
+        
+        socket.on('session_started', function(data) {
+            currentSessionId = data.session_id;
+            addSystemMessage(`Assessment session started: ${data.session_id}`, 'info');
+            showStatus();
+            showLoading();
+        });
+        
+        socket.on('assessment_complete', function(data) {
+            hideLoading();
+            displayResults(data.result);
+            addSystemMessage('Assessment completed successfully', 'success');
+        });
+        
+        socket.on('assessment_error', function(data) {
+            hideLoading();
+            addSystemMessage(`Assessment failed: ${data.error}`, 'error');
+        });
+        
+        socket.on('error', function(data) {
+            addSystemMessage(data.message, 'error');
+            hideLoading();
+        });
+        
+        // Form submission
+        assessmentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const patientComplaint = document.getElementById('patientComplaint').value;
+            const patientId = document.getElementById('patientId').value;
+            const assessmentType = document.getElementById('assessmentType').value;
+            const symptomDuration = document.getElementById('symptomDuration').value;
+            const painLevel = document.getElementById('painLevel').value;
+            
+            if (!patientComplaint.trim()) {
+                alert('Please enter the patient complaint');
+                return;
+            }
+            
+            // Prepare comprehensive complaint with additional details
+            let enhancedComplaint = patientComplaint;
+            if (symptomDuration) {
+                enhancedComplaint += ` Duration: ${symptomDuration}.`;
+            }
+            if (painLevel) {
+                enhancedComplaint += ` Pain level: ${painLevel}/10.`;
+            }
+            
+            // Send assessment request
+            socket.emit('start_assessment', {
+                complaint: enhancedComplaint,
+                patient_id: patientId,
+                assessment_type: assessmentType
+            });
+            
+            // Reset results
+            resultsSection.style.display = 'none';
+            assessmentResults.innerHTML = '';
+            agentMessages.innerHTML = '';
+        });
+        
+        // Helper functions
+        function addSystemMessage(message, type) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `agent-message ${type}`;
+            messageDiv.innerHTML = `
+                <div class="agent-header">
+                    <div class="agent-icon default">
+                        <i class="fas fa-cog"></i>
+                    </div>
+                    <span>System</span>
+                </div>
+                <div class="agent-content">${message}</div>
+                <div class="agent-timestamp">${new Date().toLocaleTimeString()}</div>
+            `;
+            agentMessages.appendChild(messageDiv);
+            agentMessages.scrollTop = agentMessages.scrollHeight;
+        }
+        
+        function addAgentMessage(data) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `agent-message ${data.type || 'info'}`;
+            
+            const agentInfo = agentIcons[data.agent_name] || { icon: 'fas fa-robot', class: 'default' };
+            const formattedMessage = formatAgentMessage(data.message, data.agent_name);
+            
+            messageDiv.innerHTML = `
+                <div class="agent-header">
+                    <div class="agent-icon ${agentInfo.class}">
+                        <i class="${agentInfo.icon}"></i>
+                    </div>
+                    <span>${data.agent_name}</span>
+                </div>
+                <div class="agent-content">${formattedMessage}</div>
+                <div class="agent-timestamp">${new Date().toLocaleTimeString()}</div>
+            `;
+            agentMessages.appendChild(messageDiv);
+            agentMessages.scrollTop = agentMessages.scrollHeight;
+        }
+        
+        function formatAgentMessage(message, agentName) {
+            // Try to parse if it's JSON
+            try {
+                const parsed = JSON.parse(message);
+                return formatStructuredData(parsed, agentName);
+            } catch (e) {
+                // If not JSON, format as regular text with some enhancements
+                return formatPlainText(message);
+            }
+        }
+        
+        function formatStructuredData(data, agentName) {
+            let formatted = '';
+            
+            // Handle different agent response formats
+            switch (agentName) {
+                case 'Triage Agent':
+                    formatted = formatTriageResponse(data);
+                    break;
+                case 'Symptom Intake Agent':
+                    formatted = formatSymptomResponse(data);
+                    break;
+                case 'History Collector Agent':
+                    formatted = formatHistoryResponse(data);
+                    break;
+                case 'Diagnosis Support Agent':
+                    formatted = formatDiagnosisResponse(data);
+                    break;
+                default:
+                    formatted = formatGenericResponse(data);
+            }
+            
+            return formatted;
+        }
+        
+        function formatTriageResponse(data) {
+            let html = '';
+            
+            if (data.urgency_level) {
+                const severityClass = data.urgency_level.toLowerCase();
+                html += `<div class="mb-3">
+                    <strong>🚨 Urgency Assessment:</strong>
+                    <span class="severity-indicator severity-${severityClass}">${data.urgency_level}</span>
+                </div>`;
+            }
+            
+            if (data.priority_score) {
+                html += `<div class="mb-2"><strong>📊 Priority Score:</strong> ${data.priority_score}/10</div>`;
+            }
+            
+            if (data.recommendation) {
+                html += `<div class="mb-2"><strong>💡 Recommendation:</strong> ${data.recommendation}</div>`;
+            }
+            
+            if (data.rationale) {
+                html += `<div class="mb-2"><strong>🔍 Clinical Rationale:</strong><br>${data.rationale}</div>`;
+            }
+            
+            return html + addRawDataToggle(data);
+        }
+        
+        function formatSymptomResponse(data) {
+            let html = '';
+            
+            if (data.primary_symptoms) {
+                html += `<div class="mb-3"><strong>🩺 Primary Symptoms:</strong><ul>`;
+                data.primary_symptoms.forEach(symptom => {
+                    html += `<li>${symptom}</li>`;
+                });
+                html += '</ul></div>';
+            }
+            
+            if (data.severity_assessment) {
+                html += `<div class="mb-2"><strong>⚡ Severity:</strong> ${data.severity_assessment}</div>`;
+            }
+            
+            if (data.associated_symptoms) {
+                html += `<div class="mb-3"><strong>🔗 Associated Symptoms:</strong><ul>`;
+                data.associated_symptoms.forEach(symptom => {
+                    html += `<li>${symptom}</li>`;
+                });
+                html += '</ul></div>';
+            }
+            
+            return html + addRawDataToggle(data);
+        }
+        
+        function formatHistoryResponse(data) {
+            let html = '';
+            
+            if (data.medical_history) {
+                html += `<div class="mb-3"><strong>📋 Medical History:</strong><ul>`;
+                if (Array.isArray(data.medical_history)) {
+                    data.medical_history.forEach(item => {
+                        html += `<li>${item}</li>`;
+                    });
+                } else {
+                    html += `<li>${data.medical_history}</li>`;
+                }
+                html += '</ul></div>';
+            }
+            
+            if (data.risk_factors) {
+                html += `<div class="mb-3"><strong>⚠️ Risk Factors:</strong><ul>`;
+                data.risk_factors.forEach(factor => {
+                    html += `<li>${factor}</li>`;
+                });
+                html += '</ul></div>';
+            }
+            
+            if (data.medications) {
+                html += `<div class="mb-3"><strong>💊 Current Medications:</strong><ul>`;
+                data.medications.forEach(med => {
+                    html += `<li>${med}</li>`;
+                });
+                html += '</ul></div>';
+            }
+            
+            return html + addRawDataToggle(data);
+        }
+        
+        function formatDiagnosisResponse(data) {
+            let html = '';
+            
+            if (data.differential_diagnosis) {
+                html += `<div class="mb-3"><strong>🔍 Differential Diagnosis:</strong><ul>`;
+                data.differential_diagnosis.forEach(diagnosis => {
+                    html += `<li>${diagnosis}</li>`;
+                });
+                html += '</ul></div>';
+            }
+            
+            if (data.recommended_tests) {
+                html += `<div class="mb-3"><strong>🧪 Recommended Tests:</strong><ul>`;
+                data.recommended_tests.forEach(test => {
+                    html += `<li>${test}</li>`;
+                });
+                html += '</ul></div>';
+            }
+            
+            if (data.confidence_score) {
+                html += `<div class="mb-2"><strong>📈 Confidence Score:</strong> ${data.confidence_score}%</div>`;
+            }
+            
+            return html + addRawDataToggle(data);
+        }
+        
+        function formatGenericResponse(data) {
+            let html = '';
+            
+            Object.keys(data).forEach(key => {
+                const value = data[key];
+                const formattedKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                
+                if (Array.isArray(value)) {
+                    html += `<div class="mb-3"><strong>📋 ${formattedKey}:</strong><ul>`;
+                    value.forEach(item => {
+                        html += `<li>${item}</li>`;
+                    });
+                    html += '</ul></div>';
+                } else if (typeof value === 'object' && value !== null) {
+                    html += `<div class="mb-3"><strong>📊 ${formattedKey}:</strong><br>`;
+                    html += formatNestedObject(value);
+                    html += '</div>';
+                } else {
+                    html += `<div class="mb-2"><strong>ℹ️ ${formattedKey}:</strong> ${value}</div>`;
+                }
+            });
+            
+            return html + addRawDataToggle(data);
+        }
+        
+        function formatNestedObject(obj, indent = 1) {
+            let html = '';
+            const indentClass = `ms-${indent * 3}`;
+            
+            Object.keys(obj).forEach(key => {
+                const value = obj[key];
+                const formattedKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                
+                if (Array.isArray(value)) {
+                    html += `<div class="${indentClass}"><strong>${formattedKey}:</strong><ul class="ms-3">`;
+                    value.forEach(item => {
+                        html += `<li>${item}</li>`;
+                    });
+                    html += '</ul></div>';
+                } else if (typeof value === 'object' && value !== null) {
+                    html += `<div class="${indentClass}"><strong>${formattedKey}:</strong><br>`;
+                    html += formatNestedObject(value, indent + 1);
+                    html += '</div>';
+                } else {
+                    html += `<div class="${indentClass}"><strong>${formattedKey}:</strong> ${value}</div>`;
+                }
+            });
+            
+            return html;
+        }
+        
+        function formatPlainText(text) {
+            // Enhanced text formatting
+            let formatted = text
+                .replace(/\n/g, '<br>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/`(.*?)`/g, '<code>$1</code>');
+            
+            // Add bullet points for lists
+            formatted = formatted.replace(/^- (.*)$/gm, '<li>$1</li>');
+            if (formatted.includes('<li>')) {
+                formatted = formatted.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+            }
+            
+            return `<div class="readable-content">${formatted}</div>`;
+        }
+        
+        function addRawDataToggle(data) {
+            const rawDataId = `raw-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+            return `
+                <div class="mt-3">
+                    <button class="toggle-raw" onclick="toggleRawData('${rawDataId}')">
+                        <i class="fas fa-code me-1"></i>View Raw Data
+                    </button>
+                    <div id="${rawDataId}" class="raw-data">
+                        <div class="json-container">${syntaxHighlightJSON(data)}</div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function toggleRawData(id) {
+            const element = document.getElementById(id);
+            if (element.style.display === 'none' || element.style.display === '') {
+                element.style.display = 'block';
+            } else {
+                element.style.display = 'none';
+            }
+        }
+        
+        function syntaxHighlightJSON(obj) {
+            let json = JSON.stringify(obj, null, 2);
+            json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+                let cls = 'json-number';
+                if (/^"/.test(match)) {
+                    if (/:$/.test(match)) {
+                        cls = 'json-key';
+                    } else {
+                        cls = 'json-string';
+                    }
+                } else if (/true|false/.test(match)) {
+                    cls = 'json-boolean';
+                } else if (/null/.test(match)) {
+                    cls = 'json-null';
+                }
+                return '<span class="' + cls + '">' + match + '</span>';
+            });
+        }
+        
+        function showStatus() {
+            statusPanel.style.display = 'block';
+        }
+        
+        function showLoading() {
+            startBtn.disabled = true;
+            loadingSpinner.style.display = 'block';
+        }
+        
+        function hideLoading() {
+            startBtn.disabled = false;
+            loadingSpinner.style.display = 'none';
+        }
+        
+        function displayResults(result) {
+            resultsSection.style.display = 'block';
+            
+            // Update summary stats
+            updateSummaryStats(result);
+            
+            let resultsHTML = '';
+            
+            if (result.triage_result) {
+                const urgencyClass = result.triage_result.urgency_level === 'HIGH' ? 'urgency-high' : 
+                                   result.triage_result.urgency_level === 'MEDIUM' ? 'urgency-medium' : 'urgency-low';
+                
+                resultsHTML += `
+                    <div class="agent-card ${urgencyClass}">
+                        <div class="card-header-custom">
+                            <div class="agent-icon triage">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <h5>Triage Assessment</h5>
+                            <span class="badge bg-${result.triage_result.urgency_level === 'HIGH' ? 'danger' : 
+                                                     result.triage_result.urgency_level === 'MEDIUM' ? 'warning' : 'success'}">
+                                ${result.triage_result.urgency_level} Priority
+                            </span>
+                        </div>
+                        <div class="readable-content">
+                            <h6>🚨 Urgency Assessment</h6>
+                            <p><strong>Level:</strong> ${result.triage_result.urgency_level}</p>
+                            <p><strong>Priority Score:</strong> ${result.triage_result.priority_score}/10</p>
+                            
+                            <h6>💡 Medical Recommendation</h6>
+                            <p>${result.triage_result.recommendation}</p>
+                            
+                            ${result.triage_result.rationale ? `
+                                <h6>🔍 Clinical Rationale</h6>
+                                <p>${result.triage_result.rationale}</p>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            if (result.diagnostics) {
+                resultsHTML += `
+                    <div class="agent-card">
+                        <div class="card-header-custom">
+                            <div class="agent-icon diagnosis">
+                                <i class="fas fa-search"></i>
+                            </div>
+                            <h5>Diagnostic Analysis</h5>
+                            <span class="badge bg-info">Analysis Complete</span>
+                        </div>
+                        <div class="readable-content">
+                            <h6>🔍 Differential Diagnosis</h6>
+                            <ul>`;
+                
+                result.diagnostics.differential_diagnosis.forEach(diagnosis => {
+                    resultsHTML += `<li>${diagnosis}</li>`;
+                });
+                
+                resultsHTML += `</ul>
+                            <h6>🧪 Recommended Tests</h6>
+                            <ul>`;
+                
+                result.diagnostics.recommended_tests.forEach(test => {
+                    resultsHTML += `<li>${test}</li>`;
+                });
+                
+                resultsHTML += `</ul>
+                            ${result.diagnostics.confidence_score ? `
+                                <h6>📈 Diagnostic Confidence</h6>
+                                <p>${result.diagnostics.confidence_score}% confidence in primary diagnosis</p>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            if (result.treatment_plan) {
+                resultsHTML += `
+                    <div class="agent-card">
+                        <div class="card-header-custom">
+                            <div class="agent-icon default">
+                                <i class="fas fa-pills"></i>
+                            </div>
+                            <h5>Treatment Plan</h5>
+                            <span class="badge bg-success">Plan Ready</span>
+                        </div>
+                        <div class="readable-content">
+                            <h6>⚡ Immediate Actions Required</h6>
+                            <ul>`;
+                
+                result.treatment_plan.immediate_actions.forEach(action => {
+                    resultsHTML += `<li>${action}</li>`;
+                });
+                
+                resultsHTML += `</ul>
+                            <h6>💊 Prescribed Medications</h6>
+                            <ul>`;
+                
+                result.treatment_plan.medications.forEach(medication => {
+                    resultsHTML += `<li>${medication}</li>`;
+                });
+                
+                resultsHTML += `</ul>
+                            <h6>📅 Follow-up Care</h6>
+                            <p>${result.treatment_plan.follow_up}</p>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            if (result.monitoring_plan) {
+                resultsHTML += `
+                    <div class="agent-card">
+                        <div class="card-header-custom">
+                            <div class="agent-icon default">
+                                <i class="fas fa-heartbeat"></i>
+                            </div>
+                            <h5>Monitoring Plan</h5>
+                            <span class="badge bg-primary">Active Monitoring</span>
+                        </div>
+                        <div class="readable-content">
+                            <h6>📊 Vital Signs to Monitor</h6>
+                            <ul>`;
+                
+                result.monitoring_plan.vital_signs.forEach(vital => {
+                    resultsHTML += `<li>${vital}</li>`;
+                });
+                
+                resultsHTML += `</ul>
+                            <h6>⏰ Monitoring Frequency</h6>
+                            <p>${result.monitoring_plan.frequency}</p>
+                            
+                            <h6>🚨 Alert Conditions</h6>
+                            <ul>`;
+                
+                result.monitoring_plan.alert_conditions.forEach(condition => {
+                    resultsHTML += `<li>${condition}</li>`;
+                });
+                
+                resultsHTML += `</ul>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Add any additional agent results
+            Object.keys(result).forEach(key => {
+                if (!['triage_result', 'diagnostics', 'treatment_plan', 'monitoring_plan', 'status'].includes(key)) {
+                    const agentResult = result[key];
+                    if (agentResult && typeof agentResult === 'object') {
+                        resultsHTML += `
+                            <div class="agent-card">
+                                <div class="card-header-custom">
+                                    <div class="agent-icon default">
+                                        <i class="fas fa-robot"></i>
+                                    </div>
+                                    <h5>${key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}</h5>
+                                    <span class="badge bg-secondary">Additional Info</span>
+                                </div>
+                                <div class="readable-content">
+                                    ${formatStructuredData(agentResult, key)}
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+            });
+            
+            assessmentResults.innerHTML = resultsHTML;
+        }
+        
+        function updateSummaryStats(result) {
+            let stats = [];
+            
+            if (result.triage_result && result.triage_result.priority_score) {
+                stats.push({
+                    number: result.triage_result.priority_score + '/10',
+                    label: 'Priority Score'
+                });
+            }
+            
+            if (result.triage_result && result.triage_result.urgency_level) {
+                stats.push({
+                    number: result.triage_result.urgency_level,
+                    label: 'Urgency Level'
+                });
+            }
+            
+            if (result.diagnostics && result.diagnostics.differential_diagnosis) {
+                stats.push({
+                    number: result.diagnostics.differential_diagnosis.length,
+                    label: 'Possible Diagnoses'
+                });
+            }
+            
+            if (result.treatment_plan && result.treatment_plan.immediate_actions) {
+                stats.push({
+                    number: result.treatment_plan.immediate_actions.length,
+                    label: 'Immediate Actions'
+                });
+            }
+            
+            let statsHTML = '';
+            stats.forEach(stat => {
+                statsHTML += `
+                    <div class="stat-item">
+                        <span class="stat-number">${stat.number}</span>
+                        <span class="stat-label">${stat.label}</span>
+                    </div>
+                `;
+            });
+            
+            summaryStats.innerHTML = statsHTML;
+        }
+    </script>
+</body>
+</html>
